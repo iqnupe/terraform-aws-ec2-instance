@@ -29,7 +29,12 @@ data "aws_partition" "default" {
 }
 
 data "aws_subnet" "default" {
-  id = var.subnet
+  filter {
+    name   = "tag:Name"
+    values = [var.subnet]
+  }
+
+  vpc_id = var.vpc_id
 }
 data "aws_iam_policy_document" "default" {
   statement {
@@ -116,7 +121,7 @@ resource "aws_instance" "default" {
   iam_instance_profile        = local.instance_profile
   associate_public_ip_address = var.associate_public_ip_address
   key_name                    = var.ssh_key_pair
-  subnet_id                   = var.subnet
+  subnet_id                   = data.aws_subnet.default.id
   monitoring                  = var.monitoring
   private_ip                  = local.private_ip
   source_dest_check           = var.source_dest_check
