@@ -7,10 +7,12 @@ locals {
   region                 = var.region != "" ? var.region : data.aws_region.default.name
   root_iops              = var.root_volume_type == "io1" ? var.root_iops : "0"
   ebs_iops               = var.ebs_volume_type == "io1" ? var.ebs_iops : "0"
+  ebs_tags               = merge(module.this.tags, { Name = "${module.this.tags["Name"]}-DataDisk" })
   availability_zone      = var.availability_zone != "" ? var.availability_zone : data.aws_subnet.default.availability_zone
   ami                    = var.ami != "" ? var.ami : join("", data.aws_ami.default.*.image_id)
   ami_owner              = var.ami != "" ? var.ami_owner : join("", data.aws_ami.default.*.owner_id)
   root_volume_type       = var.root_volume_type != "" ? var.root_volume_type : data.aws_ami.info.root_device_type
+  root_volume_tags       = merge(module.this.tags, { Name = "${module.this.tags["Name"]}-BootDisk" })
   public_dns             = var.associate_public_ip_address && var.assign_eip_address && module.this.enabled ? local.inputs["public_dns"] : join("", aws_instance.default.*.public_dns)
   private_ip             = var.private_ip_hostnum > 0 ? cidrhost(data.aws_subnet.default.cidr_block, var.private_ip_hostnum) : var.private_ip
   inputs = {
@@ -141,6 +143,7 @@ resource "aws_instance" "default" {
     iops                  = local.root_iops
     delete_on_termination = var.delete_on_termination
     encrypted             = var.root_block_device_encrypted
+    tags                  = local.root_volume_tags
   }
 
   metadata_options {
@@ -164,7 +167,7 @@ resource "aws_ebs_volume" "default" {
   size              = var.ebs_volume_size
   iops              = local.ebs_iops
   type              = var.ebs_volume_type
-  tags              = module.this.tags
+  tags              = local.ebs_tags
   encrypted         = var.ebs_volume_encrypted
   kms_key_id        = var.kms_key_id
 }
